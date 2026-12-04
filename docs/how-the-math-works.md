@@ -58,7 +58,7 @@ so data can't be lost.
 **History snapshot:** saved = money in − bills − spent (what really stayed in your
 pocket). Goal met = saved ≥ savings goal. Extra saved = saved − goal (never below $0).
 
-## 7. Suggested amounts (`src/budget/suggest.ts`)
+## 6. Suggested amounts (`src/budget/suggest.ts`)
 1. **Savings target** = your chosen 5%, 10% or 20% of (money in − bills), rounded down.
 2. **Each jar's suggestion** = its average spending over the last 3 recorded months,
    rounded to the nearest cent. Jars are matched by a hidden id, so renaming a jar
@@ -80,12 +80,12 @@ $220 for wants, minus $30 you typed for a new Gym jar = $190 for Shopping and Fu
 which want $440. Each gets 190/440 of its average: Shopping $240 → $103.63,
 Fun $200 → $86.36, and $0.01 is left over from rounding down.
 
-## 8. Upgrading saved data
+## 7. Upgrading saved data
 Saved data has a version number. When the format changed (version 1 → 2), the app
 converts old data on load instead of erasing it, and tests check the conversion.
 If saved data can't be read at all, a copy is kept rather than overwritten.
 
-## 9. Design choices worth mentioning in an interview
+## 8. Design choices worth mentioning in an interview
 - **Pure functions:** each function takes the data and returns new data without
   changing anything else, which makes every rule easy to test.
 - **Tests cover the edge cases:** leap years, the last day of the month, rounding,
