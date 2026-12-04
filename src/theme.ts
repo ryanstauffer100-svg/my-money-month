@@ -40,3 +40,12 @@ export const fonts = {
 };
 
 export const radius = { card: 24, button: 18 };
+
+/** Colors plus whether dark mode is on (for the status bar). */
+export function useTheme(): { colors: Colors; isDark: boolean } {
+  const isDark = useColorScheme() === 'dark';
+  return { colors: isDark ? darkColors : lightColors, isDark };
+}
+
+/** Minimum height for anything tappable: big, easy targets. */
+export const TAP_HEIGHT = 52;

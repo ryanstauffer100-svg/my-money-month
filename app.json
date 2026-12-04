@@ -33,7 +33,9 @@
           "imageWidth": 120,
           "image": "./assets/splash-icon.png"
         }
-      ]
-    ]
+      ],
+      "expo-router"
+    ],
+    "scheme": "mymoneymonth"
   }
 }
