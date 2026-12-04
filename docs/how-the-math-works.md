@@ -85,7 +85,7 @@ Saved data has a version number. When the format changed (version 1 → 2), the 
 converts old data on load instead of erasing it, and tests check the conversion.
 If saved data can't be read at all, a copy is kept rather than overwritten.
 
-## 6. Design choices worth mentioning in an interview
+## 9. Design choices worth mentioning in an interview
 - **Pure functions:** each function takes the data and returns new data without
   changing anything else, which makes every rule easy to test.
 - **Tests cover the edge cases:** leap years, the last day of the month, rounding,
