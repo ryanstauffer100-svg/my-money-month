@@ -58,6 +58,33 @@ so data can't be lost.
 **History snapshot:** saved = money in − bills − spent (what really stayed in your
 pocket). Goal met = saved ≥ savings goal. Extra saved = saved − goal (never below $0).
 
+## 7. Suggested amounts (`src/budget/suggest.ts`)
+1. **Savings target** = your chosen 5%, 10% or 20% of (money in − bills), rounded down.
+2. **Each jar's suggestion** = its average spending over the last 3 recorded months,
+   rounded to the nearest cent. Jars are matched by a hidden id, so renaming a jar
+   keeps its history. A jar only averages the months it existed in.
+3. **Priority when money is short:** needs → savings → wants.
+   - Needs (🏠) are never cut.
+   - Wants (🎈) with history are all cut by the **same proportion**, each rounded down,
+     so the total can never go over. The cents lost to rounding show as "left over".
+   - Savings is cut only once wants reach $0.
+   - If needs alone cost more than money after bills, the app warns by how much.
+4. **No history:** the app says so and suggests only the savings amount. It never
+   makes up jar amounts. A new jar with no history keeps exactly what you typed.
+5. **"Use these amounts"** copies the suggestion into the savings goal and jars.
+   Using it twice gives the same result. A test checks this, because an early
+   version had a feedback loop where using the suggestion changed the suggestion.
+
+**Example:** $800 after bills, 10% savings = $80. Needs average $500. That leaves
+$220 for wants, minus $30 you typed for a new Gym jar = $190 for Shopping and Fun,
+which want $440. Each gets 190/440 of its average: Shopping $240 → $103.63,
+Fun $200 → $86.36, and $0.01 is left over from rounding down.
+
+## 8. Upgrading saved data
+Saved data has a version number. When the format changed (version 1 → 2), the app
+converts old data on load instead of erasing it, and tests check the conversion.
+If saved data can't be read at all, a copy is kept rather than overwritten.
+
 ## 6. Design choices worth mentioning in an interview
 - **Pure functions:** each function takes the data and returns new data without
   changing anything else, which makes every rule easy to test.

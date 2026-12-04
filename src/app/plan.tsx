@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { Alert, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { addItem, removeItem, setJarPlan, setSavingsGoal, summarize, updateItem, visibleJars } from '../budget/budget';
+import { addItem, removeItem, setJarNeed, setJarPlan, setSavingsGoal, summarize, updateItem, visibleJars } from '../budget/budget';
 import { formatCents, parseDollars } from '../budget/money';
 import type { MoneyItem } from '../budget/types';
-import { Button, Card, Field, MoneyField, T } from '../components/ui';
+import { Suggestions } from '../components/Suggestions';
+import { Button, Card, Field, MoneyField, T, Toggle } from '../components/ui';
 import { useBudget } from '../state/BudgetProvider';
 
 export default function Plan() {
@@ -38,6 +39,8 @@ export default function Plan() {
       <ItemSection kind="income" title="💰 Money in" placeholder="Paycheck" items={state.items} />
       <ItemSection kind="bill" title="🧾 Bills" placeholder="Phone" items={state.items} />
 
+      <Suggestions />
+
       <Card>
         <T bold size={21}>🌟 Save this month</T>
         <MoneyField
@@ -52,7 +55,16 @@ export default function Plan() {
         {visibleJars(state).map((jar) => (
           <View key={jar.id} style={styles.row}>
             <T size={26} accessible={false}>{jar.emoji}</T>
-            <T size={19} style={styles.grow} numberOfLines={1}>{jar.name}</T>
+            <View style={[styles.grow, styles.jarName]}>
+              <T size={19} numberOfLines={1}>{jar.name}</T>
+              <Toggle
+                on={jar.need}
+                onLabel="🏠 Need"
+                offLabel="🎈 Want"
+                onPress={() => update((st) => setJarNeed(st, jar.id, !jar.need))}
+                accessibilityLabel={`${jar.name} is a need`}
+              />
+            </View>
             <MoneyField
               value={jar.planned}
               onChange={(c) => update((st) => setJarPlan(st, jar.id, c))}
@@ -128,4 +140,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   grow: { flex: 1, minWidth: 0 },
   amount: { width: 120, textAlign: 'right' },
+  jarName: { gap: 4 },
 });

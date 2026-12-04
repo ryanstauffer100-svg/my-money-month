@@ -4,26 +4,28 @@
 
 import { daysLeftInMonth, monthKey } from './dates';
 import { Cents, isCents, sumCents } from './money';
-import type { BudgetState, Jar, MoneyItem } from './types';
+import type { BudgetState, Jar, MoneyItem, SavingsPercent } from './types';
 
 export const NAME_MAX_LENGTH = 30;
 
 // ---------- Starting data ----------
 
-export const DEFAULT_JARS: { name: string; emoji: string }[] = [
-  { name: 'Groceries', emoji: '🥑' },
-  { name: 'Gas', emoji: '⛽' },
-  { name: 'Shopping', emoji: '🛍️' },
-  { name: 'Fun', emoji: '🎉' },
+export const DEFAULT_JARS: { name: string; emoji: string; need: boolean }[] = [
+  { name: 'Groceries', emoji: '🥑', need: true },
+  { name: 'Gas', emoji: '⛽', need: true },
+  { name: 'Shopping', emoji: '🛍️', need: false },
+  { name: 'Fun', emoji: '🎉', need: false },
 ];
 
 export function createInitialState(today: Date, newId: () => string = makeId): BudgetState {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     month: monthKey(today),
     items: [],
     savingsGoal: 0,
+    savingsPercent: null,
     jars: DEFAULT_JARS.map((j) => ({ id: newId(), ...j, planned: 0, spent: 0, removed: false })),
+    goals: [],
     lastSpend: null,
     history: [],
   };
@@ -128,7 +130,7 @@ export function undoLastSpend(state: BudgetState): BudgetState {
 // ---------- Jars ----------
 
 export function addJar(state: BudgetState, name: string, emoji: string, newId: () => string = makeId): BudgetState {
-  const jar: Jar = { id: newId(), name: cleanName(name) || 'New jar', emoji: emoji || '💖', planned: 0, spent: 0, removed: false };
+  const jar: Jar = { id: newId(), name: cleanName(name) || 'New jar', emoji: emoji || '💖', planned: 0, spent: 0, need: false, removed: false };
   return { ...state, jars: [...state.jars, jar] };
 }
 
@@ -141,6 +143,11 @@ export function renameJar(state: BudgetState, jarId: string, name: string, emoji
 export function setJarPlan(state: BudgetState, jarId: string, planned: Cents): BudgetState {
   if (!isCents(planned)) return state;
   return { ...state, jars: updateJar(state.jars, jarId, { planned }) };
+}
+
+/** Mark a jar as a need (true) or a want (false). */
+export function setJarNeed(state: BudgetState, jarId: string, need: boolean): BudgetState {
+  return { ...state, jars: updateJar(state.jars, jarId, { need }) };
 }
 
 /**
@@ -184,6 +191,10 @@ export function removeItem(state: BudgetState, id: string): BudgetState {
   return { ...state, items: state.items.filter((i) => i.id !== id) };
 }
 
+export function setSavingsPercent(state: BudgetState, percent: SavingsPercent): BudgetState {
+  return { ...state, savingsPercent: percent };
+}
+
 export function setSavingsGoal(state: BudgetState, goal: Cents): BudgetState {
   return isCents(goal) ? { ...state, savingsGoal: goal } : state;
 }
@@ -194,7 +205,7 @@ function updateJar(jars: Jar[], id: string, changes: Partial<Jar>): Jar[] {
   return jars.map((j) => (j.id === id ? { ...j, ...changes } : j));
 }
 
-function cleanName(name: string): string {
+export function cleanName(name: string): string {
   return name.trim().slice(0, NAME_MAX_LENGTH);
 }
 

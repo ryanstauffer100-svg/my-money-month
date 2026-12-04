@@ -2,7 +2,7 @@
 // AsyncStorage is a small private storage area that only this app can read.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { createInitialState } from '../budget/budget';
+import { createInitialState, DEFAULT_JARS } from '../budget/budget';
 import { isCents } from '../budget/money';
 import type { BudgetState } from '../budget/types';
 
@@ -22,7 +22,10 @@ export async function saveBudget(state: BudgetState): Promise<void> {
   await AsyncStorage.setItem(KEY, JSON.stringify(state));
 }
 
-/** Checks that saved text really is a valid budget. Returns null if not. */
+/**
+ * Checks that saved text really is a valid budget, upgrading older formats first.
+ * Returns null if it can't be read.
+ */
 export function parseSavedBudget(raw: string | null): BudgetState | null {
   if (!raw) return null;
   let data: unknown;
@@ -31,7 +34,42 @@ export function parseSavedBudget(raw: string | null): BudgetState | null {
   } catch {
     return null;
   }
-  return isBudgetState(data) ? data : null;
+  const upgraded = upgrade(data);
+  return isBudgetState(upgraded) ? upgraded : null;
+}
+
+// ---------- upgrades between saved formats ----------
+
+/**
+ * Version 1 -> 2 (added suggested amounts and goals):
+ *  - jars get a need/want flag (Groceries and Gas start as needs)
+ *  - history jars get an id, matched by name to today's jars where possible
+ *  - new: savingsPercent, goals, goalsAdded in history
+ */
+function upgrade(data: unknown): unknown {
+  if (!isObject(data) || data.schemaVersion !== 1) return data;
+  const jars = Array.isArray(data.jars) ? data.jars : [];
+  const defaultNeeds = DEFAULT_JARS.filter((j) => j.need).map((j) => j.name);
+  const idForName = (name: unknown) =>
+    jars.find((j) => isObject(j) && j.name === name && isText(j.id))?.id ?? `old-${String(name)}`;
+  return {
+    ...data,
+    schemaVersion: 2,
+    savingsPercent: null,
+    goals: [],
+    jars: jars.map((j) => (isObject(j) ? { ...j, need: defaultNeeds.includes(String(j.name)) } : j)),
+    history: Array.isArray(data.history)
+      ? data.history.map((h) =>
+          isObject(h)
+            ? {
+                ...h,
+                goalsAdded: 0,
+                jars: Array.isArray(h.jars) ? h.jars.map((j) => (isObject(j) ? { id: idForName(j.name), ...j } : j)) : h.jars,
+              }
+            : h,
+        )
+      : data.history,
+  };
 }
 
 // ---------- shape checks ----------
@@ -39,20 +77,33 @@ export function parseSavedBudget(raw: string | null): BudgetState | null {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isText = (v: unknown): v is string => typeof v === 'string';
 const isMonth = (v: unknown) => isText(v) && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+const isDay = (v: unknown) => isText(v) && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isWholeNumber = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v);
 
 function isBudgetState(d: unknown): d is BudgetState {
-  if (!isObject(d) || d.schemaVersion !== 1 || !isMonth(d.month) || !isCents(d.savingsGoal)) return false;
-  if (!Array.isArray(d.items) || !Array.isArray(d.jars) || !Array.isArray(d.history)) return false;
+  if (!isObject(d) || d.schemaVersion !== 2 || !isMonth(d.month) || !isCents(d.savingsGoal)) return false;
+  if (![null, 5, 10, 20].includes(d.savingsPercent as number | null)) return false;
+  if (!Array.isArray(d.items) || !Array.isArray(d.jars) || !Array.isArray(d.history) || !Array.isArray(d.goals)) return false;
   const itemsOk = d.items.every(
     (i) => isObject(i) && isText(i.id) && isText(i.name) && (i.kind === 'income' || i.kind === 'bill') && isCents(i.amount),
   );
   const jarsOk = d.jars.every(
     (j) =>
       isObject(j) && isText(j.id) && isText(j.name) && isText(j.emoji) && isCents(j.planned) && isCents(j.spent) &&
-      typeof j.removed === 'boolean',
+      typeof j.need === 'boolean' && typeof j.removed === 'boolean',
+  );
+  const goalsOk = d.goals.every(
+    (g) =>
+      isObject(g) && isText(g.id) && isText(g.name) && isText(g.emoji) && isCents(g.target) && isCents(g.monthly) &&
+      isDay(g.createdDay) && Array.isArray(g.moves) &&
+      g.moves.every((m) => isObject(m) && isDay(m.day) && isWholeNumber(m.amount)),
   );
   const last = d.lastSpend;
   const lastOk = last === null || (isObject(last) && isText(last.jarId) && isCents(last.amount));
-  const historyOk = d.history.every((h) => isObject(h) && isMonth(h.month) && Array.isArray(h.jars));
-  return itemsOk && jarsOk && lastOk && historyOk;
+  const historyOk = d.history.every(
+    (h) =>
+      isObject(h) && isMonth(h.month) && Array.isArray(h.jars) &&
+      h.jars.every((j) => isObject(j) && isText(j.id) && isCents(j.spent)),
+  );
+  return itemsOk && jarsOk && goalsOk && lastOk && historyOk;
 }

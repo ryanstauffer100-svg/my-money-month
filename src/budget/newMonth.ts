@@ -2,6 +2,7 @@
 
 import { monthKey } from './dates';
 import { summarize } from './budget';
+import { goalsAddedIn } from './goals';
 import type { BudgetState, MonthRecord } from './types';
 
 /** How many past months to keep (5 years). */
@@ -50,7 +51,8 @@ export function makeMonthRecord(state: BudgetState): MonthRecord {
     saved,
     extraSaved: Math.max(0, saved - s.savingsGoal),
     goalMet: saved >= s.savingsGoal,
+    goalsAdded: goalsAddedIn(state.goals, state.month),
     // Removed jars are only still here if money was spent from them, so keep them all.
-    jars: state.jars.map((j) => ({ name: j.name, emoji: j.emoji, planned: j.planned, spent: j.spent })),
+    jars: state.jars.map((j) => ({ id: j.id, name: j.name, emoji: j.emoji, planned: j.planned, spent: j.spent })),
   };
 }

@@ -63,11 +63,12 @@ describe('new-month reset', () => {
       saved: 25000, // 1000 − 300 − 450 = $250 really left over
       extraSaved: 15000, // $150 more than the $100 goal
       goalMet: true,
+      goalsAdded: 0,
       jars: [
-        { name: 'Groceries', emoji: '🥑', planned: 30000, spent: 25000 },
-        { name: 'Gas', emoji: '⛽', planned: 0, spent: 0 },
-        { name: 'Shopping', emoji: '🛍️', planned: 0, spent: 0 },
-        { name: 'Fun', emoji: '🎉', planned: 20000, spent: 20000 },
+        { id: 'id1', name: 'Groceries', emoji: '🥑', planned: 30000, spent: 25000 },
+        { id: 'id2', name: 'Gas', emoji: '⛽', planned: 0, spent: 0 },
+        { id: 'id3', name: 'Shopping', emoji: '🛍️', planned: 0, spent: 0 },
+        { id: 'id4', name: 'Fun', emoji: '🎉', planned: 20000, spent: 20000 },
       ],
     });
   });

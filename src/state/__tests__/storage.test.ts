@@ -17,10 +17,48 @@ describe('parseSavedBudget', () => {
   it.each([
     ['nothing saved', null],
     ['not JSON', '{oops'],
-    ['wrong version', JSON.stringify({ ...createInitialState(new Date()), schemaVersion: 2 })],
+    ['unknown future version', JSON.stringify({ ...createInitialState(new Date()), schemaVersion: 3 })],
     ['decimal money', JSON.stringify({ ...createInitialState(new Date()), savingsGoal: 12.5 })],
     ['bad month', JSON.stringify({ ...createInitialState(new Date()), month: '2026-13' })],
   ])('rejects %s', (_label, raw) => {
     expect(parseSavedBudget(raw)).toBeNull();
+  });
+});
+
+describe('upgrading data saved by an older version (v1 -> v2)', () => {
+  const v1 = {
+    schemaVersion: 1,
+    month: '2026-12',
+    items: [{ id: 'a', name: 'Job', kind: 'income', amount: 50000 }],
+    savingsGoal: 2000,
+    jars: [
+      { id: 'g', name: 'Groceries', emoji: '🥑', planned: 20000, spent: 500, removed: false },
+      { id: 'f', name: 'Fun', emoji: '🎉', planned: 5000, spent: 0, removed: false },
+    ],
+    lastSpend: { jarId: 'g', amount: 500 },
+    history: [
+      {
+        month: '2026-11', moneyIn: 50000, bills: 0, savingsGoal: 0, spent: 700, saved: 49300, extraSaved: 49300,
+        goalMet: true, jars: [{ name: 'Fun', emoji: '🎉', planned: 5000, spent: 700 }],
+      },
+    ],
+  };
+
+  it('keeps everything and adds the new fields', () => {
+    const s = parseSavedBudget(JSON.stringify(v1))!;
+    expect(s).not.toBeNull();
+    expect(s.schemaVersion).toBe(2);
+    expect(s.items).toEqual(v1.items);
+    expect(s.savingsGoal).toBe(2000);
+    expect(s.lastSpend).toEqual(v1.lastSpend);
+    expect(s.jars.map((j) => [j.name, j.need, j.spent])).toEqual([['Groceries', true, 500], ['Fun', false, 0]]);
+    expect(s.savingsPercent).toBeNull();
+    expect(s.goals).toEqual([]);
+  });
+
+  it('links old history to jars by name', () => {
+    const s = parseSavedBudget(JSON.stringify(v1))!;
+    expect(s.history[0].jars[0]).toMatchObject({ id: 'f', name: 'Fun', spent: 700 });
+    expect(s.history[0].goalsAdded).toBe(0);
   });
 });

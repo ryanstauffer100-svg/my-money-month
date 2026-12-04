@@ -11,6 +11,7 @@ export interface MoneyItem {
 
 /** A money jar (category) like Groceries. */
 export interface Jar {
+  /** Never changes, even when the jar is renamed, so its history stays linked. */
   id: string;
   name: string;
   emoji: string;
@@ -18,6 +19,8 @@ export interface Jar {
   planned: Cents;
   /** How much was spent from it this month. Resets each month. */
   spent: Cents;
+  /** A need (rent, groceries, gas) is protected first when money is short; a want is trimmed first. */
+  need: boolean;
   /**
    * The user removed this jar, but money was already spent from it this month.
    * It stays hidden in the data so that spending still counts until the month ends.
@@ -31,30 +34,69 @@ export interface LastSpend {
   amount: Cents;
 }
 
-/** A finished month, saved for the History screen. */
+/** One jar in a finished month. */
+export interface JarRecord {
+  /** The jar's id, so history follows the jar even if it's renamed. */
+  id: string;
+  name: string;
+  emoji: string;
+  planned: Cents;
+  spent: Cents;
+}
+
+/** A finished month, saved for the History screen and for suggestions. */
 export interface MonthRecord {
   month: MonthKey;
   moneyIn: Cents;
   bills: Cents;
   savingsGoal: Cents;
   spent: Cents;
+  /** Money put into Saving-up-for goals that month (after any taken out). */
+  goalsAdded: Cents;
   /** What was really left over: money in − bills − spent. Can be negative. */
   saved: Cents;
   /** Leftover beyond the savings goal (never below 0). */
   extraSaved: Cents;
   goalMet: boolean;
-  jars: { name: string; emoji: string; planned: Cents; spent: Cents }[];
+  jars: JarRecord[];
 }
+
+/** One time money went into (+) or out of (−) a goal. */
+export interface GoalMove {
+  /** "2026-12-04": the phone's local date. */
+  day: string;
+  /** Positive when added, negative when taken out. */
+  amount: number;
+}
+
+/** Something to save up for over several months (a car, a trip, perfume...). */
+export interface Goal {
+  id: string;
+  name: string;
+  emoji: string;
+  target: Cents;
+  /** Optional: how much you plan to add each month (0 = not set). */
+  monthly: Cents;
+  /** Every add / take out, oldest first. The saved amount and graph come from this. */
+  moves: GoalMove[];
+  /** The day it was created, so the graph starts at $0 there. */
+  createdDay: string;
+}
+
+export type SavingsPercent = 5 | 10 | 20;
 
 /** Everything the app saves on the phone. */
 export interface BudgetState {
-  /** Bumped if the saved format ever changes, so old data can be upgraded. */
-  schemaVersion: 1;
+  /** Bumped when the saved format changes, so old data can be upgraded (see storage.ts). */
+  schemaVersion: 2;
   /** The month the spending numbers belong to. */
   month: MonthKey;
   items: MoneyItem[];
   savingsGoal: Cents;
+  /** "How important is saving?" for suggestions. null until chosen. */
+  savingsPercent: SavingsPercent | null;
   jars: Jar[];
+  goals: Goal[];
   lastSpend: LastSpend | null;
   /** Past months, newest first. */
   history: MonthRecord[];

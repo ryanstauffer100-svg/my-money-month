@@ -90,7 +90,7 @@ describe('summarize (the main numbers)', () => {
 });
 
 describe('jar progress bars', () => {
-  const jar = { id: 'j', name: 'Fun', emoji: '🎉', planned: 10000, spent: 0, removed: false };
+  const jar = { id: 'j', name: 'Fun', emoji: '🎉', planned: 10000, spent: 0, need: false, removed: false };
 
   it('fills as money is spent', () => {
     expect(jarProgress({ ...jar, spent: 2500 })).toEqual({ left: 7500, isOver: false, fill: 0.25 });

@@ -151,4 +151,81 @@ const styles = StyleSheet.create({
   },
   money: { width: 120, textAlign: 'right' },
   bar: { height: 14, borderRadius: 8, overflow: 'hidden' },
+  choices: { flexDirection: 'row', gap: 8 },
+  choice: {
+    flex: 1,
+    minHeight: TAP_HEIGHT,
+    borderRadius: radius.button,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toggle: { alignSelf: 'flex-start', borderWidth: 2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, minHeight: 36, justifyContent: 'center' },
 });
+
+/** A row of big buttons where exactly one is chosen (like 5% / 10% / 20%). */
+export function Choice<V extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: { value: V; label: string; accessibilityLabel?: string }[];
+  value: V | null;
+  onChange: (v: V) => void;
+  label: string;
+}) {
+  const c = useColors();
+  return (
+    <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={String(o.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={o.accessibilityLabel ?? o.label}
+            onPress={() => onChange(o.value)}
+            style={[styles.choice, { backgroundColor: selected ? c.accent : c.soft, borderColor: selected ? c.accent : c.line }]}
+          >
+            <Text maxFontSizeMultiplier={1.4} style={{ color: selected ? c.card : c.accent, fontFamily: fonts.bold, fontSize: 17 }}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A small on/off pill, e.g. 🏠 Need / 🎈 Want. */
+export function Toggle({
+  on,
+  onLabel,
+  offLabel,
+  onPress,
+  accessibilityLabel,
+}: {
+  on: boolean;
+  onLabel: string;
+  offLabel: string;
+  onPress: () => void;
+  accessibilityLabel: string;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      hitSlop={8}
+      style={[styles.toggle, { backgroundColor: on ? c.soft : c.card, borderColor: on ? c.accent : c.line }]}
+    >
+      <Text maxFontSizeMultiplier={1.4} style={{ color: on ? c.accent : c.mute, fontFamily: fonts.bold, fontSize: 15 }}>
+        {on ? onLabel : offLabel}
+      </Text>
+    </Pressable>
+  );
+}
