@@ -55,6 +55,7 @@ function ThemedTabs() {
       >
         <Tabs.Screen name="index" options={{ title: 'My month', tabBarIcon: tabIcon('🐷') }} />
         <Tabs.Screen name="plan" options={{ title: 'Plan', tabBarIcon: tabIcon('💌') }} />
+        <Tabs.Screen name="goals" options={{ title: 'Goals', tabBarIcon: tabIcon('🎯') }} />
         <Tabs.Screen name="look" options={{ title: 'Look', tabBarIcon: tabIcon('🎨') }} />
       </Tabs>
     </>

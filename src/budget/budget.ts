@@ -3,10 +3,13 @@
 // That makes the math easy to test and easy to trust.
 
 import { daysLeftInMonth, monthKey } from './dates';
+import { goalsAddedIn } from './goals';
 import { Cents, isCents, sumCents } from './money';
 import type { BudgetState, Jar, MoneyItem, SavingsPercent } from './types';
+import { cleanName, makeId } from './util';
 
-export const NAME_MAX_LENGTH = 30;
+export { cleanName, makeId, NAME_MAX_LENGTH } from './util';
+
 
 // ---------- Starting data ----------
 
@@ -43,7 +46,11 @@ export interface Summary {
   planned: Cents;
   /** Total spent this month, including from jars removed this month. */
   spent: Cents;
-  /** The big number: spendable − spent. Negative means over. */
+  /** Money put into Saving-up-for goals this month (after anything taken out). */
+  goalsAdded: Cents;
+  /** The part of goalsAdded above the savings goal: this lowers left to spend. */
+  goalsExtra: Cents;
+  /** The big number: spendable − spent − goalsExtra. Negative means over. */
   leftToSpend: Cents;
   /** spendable − planned. Positive: still free to put in a jar. Negative: jars add up to too much. */
   unplanned: Cents;
@@ -62,7 +69,11 @@ export function summarize(state: BudgetState, today: Date): Summary {
   const spendable = moneyIn - bills - state.savingsGoal;
   const planned = sumCents(visibleJars(state).map((j) => j.planned));
   const spent = sumCents(state.jars.map((j) => j.spent));
-  const leftToSpend = spendable - spent;
+  // Goal money first fills this month's savings goal (already set aside);
+  // only the part above it comes out of spending money.
+  const goalsAdded = goalsAddedIn(state.goals, state.month);
+  const goalsExtra = Math.max(0, goalsAdded - state.savingsGoal);
+  const leftToSpend = spendable - spent - goalsExtra;
   const unplanned = spendable - planned;
   const daysLeft = daysLeftInMonth(today);
   return {
@@ -72,6 +83,8 @@ export function summarize(state: BudgetState, today: Date): Summary {
     spendable,
     planned,
     spent,
+    goalsAdded,
+    goalsExtra,
     leftToSpend,
     unplanned,
     jarsTooBig: unplanned < 0,
@@ -203,14 +216,4 @@ export function setSavingsGoal(state: BudgetState, goal: Cents): BudgetState {
 
 function updateJar(jars: Jar[], id: string, changes: Partial<Jar>): Jar[] {
   return jars.map((j) => (j.id === id ? { ...j, ...changes } : j));
-}
-
-export function cleanName(name: string): string {
-  return name.trim().slice(0, NAME_MAX_LENGTH);
-}
-
-let idCounter = 0;
-export function makeId(): string {
-  idCounter += 1;
-  return `${Date.now().toString(36)}-${idCounter}-${Math.random().toString(36).slice(2, 8)}`;
 }
