@@ -156,3 +156,20 @@ describe('goal graph points', () => {
     expect(goalSeries(car(s), DEC_5).map((p) => p.day)).toEqual(['2026-12-01', '2026-12-05']);
   });
 });
+
+describe('amount already saved', () => {
+  it('counts toward the goal and starts the graph, but not as this month’s saving', () => {
+    const s = addGoal(start(), { name: 'Trip', emoji: '✈️', target: 100000, monthly: 0, alreadySaved: 40000 }, DEC_5, () => 't');
+    const trip = s.goals.find((g) => g.id === 't')!;
+    expect(goalProgress(trip)).toMatchObject({ saved: 40000, left: 60000 });
+    expect(goalSeries(trip, DEC_20)[0]).toEqual({ day: '2026-12-05', saved: 40000 });
+    expect(summarize(s, DEC_20).goalsAdded).toBe(0);
+    expect(summarize(s, DEC_20).leftToSpend).toBe(72000);
+  });
+
+  it('can be taken out like any other saved money', () => {
+    let s = addGoal(start(), { name: 'Trip', emoji: '✈️', target: 100000, monthly: 0, alreadySaved: 40000 }, DEC_5, () => 't');
+    s = takeFromGoal(s, 't', 50000, DEC_20);
+    expect(goalProgress(s.goals.find((g) => g.id === 't')!).saved).toBe(0);
+  });
+});

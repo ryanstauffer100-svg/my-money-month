@@ -53,20 +53,23 @@ export function Suggestions() {
 
           <Line emoji="🌟" name="Save" amount={s.savings} note={s.savingsTrimmed ? `lowered from ${formatCents(s.savingsTarget)}` : `${s.percent}% after bills`} />
 
-          {!s.hasHistory ? (
-            <T tone="mute" size={16}>📭 No past months yet. Jar suggestions start after your first month.</T>
-          ) : (
-            s.jars.map((j) => {
+          {!s.hasHistory && (
+            <T tone="mute" size={16}>📭 No past months yet. Food and gas get a starting guess; other jars get suggestions after your first month.</T>
+          )}
+          {s.jars.map((j) => {
               const jar = jarFor(j.jarId);
               const note =
                 j.amount < j.wanted
                   ? `✂️ from ${formatCents(j.wanted)}`
                   : j.basis === 'yours'
                     ? 'your amount (no history yet)'
-                    : `avg of ${j.monthsUsed} ${j.monthsUsed === 1 ? 'month' : 'months'}`;
+                    : j.basis === 'guess'
+                      ? '🌱 starting guess (see Jars below)'
+                      : j.basis === 'smart'
+                        ? 'from your history + income (see Jars below)'
+                        : `avg of ${j.monthsUsed} ${j.monthsUsed === 1 ? 'month' : 'months'}`;
               return <Line key={j.jarId} emoji={jar.emoji} name={jar.name} amount={j.amount} note={note} />;
-            })
-          )}
+            })}
 
           {s.status === 'ok' && s.wantsTrimmed && <T tone="mute" size={16}>✂️ Wants trimmed to fit</T>}
           {s.hasHistory && s.free > 0 && <T tone="good" bold>{formatCents(s.free)} left over</T>}
@@ -77,7 +80,7 @@ export function Suggestions() {
             <Button label="✨ Use these amounts" kind="solid" onPress={use} />
           )}
           <T tone="mute" size={14}>
-            Based on your last {SUGGESTION_MONTHS} months. Needs come first, then savings, then wants.
+            {s.hasHistory ? `Based on up to ${SUGGESTION_MONTHS} past months. ` : ''}Needs come first, then savings, then wants.
           </T>
         </>
       )}

@@ -6,23 +6,23 @@ import { daysLeftInMonth, monthKey } from './dates';
 import { goalsAddedIn } from './goals';
 import { Cents, isCents, sumCents } from './money';
 import type { BudgetState, Jar, MoneyItem, SavingsPercent } from './types';
-import { cleanName, makeId } from './util';
+import { cleanName, guessJarKind, makeId } from './util';
 
 export { cleanName, makeId, NAME_MAX_LENGTH } from './util';
 
 
 // ---------- Starting data ----------
 
-export const DEFAULT_JARS: { name: string; emoji: string; need: boolean }[] = [
-  { name: 'Groceries', emoji: '🥑', need: true },
-  { name: 'Gas', emoji: '⛽', need: true },
-  { name: 'Shopping', emoji: '🛍️', need: false },
-  { name: 'Fun', emoji: '🎉', need: false },
+export const DEFAULT_JARS: { name: string; emoji: string; need: boolean; kind: Jar['kind'] }[] = [
+  { name: 'Groceries', emoji: '🥑', need: true, kind: 'food' },
+  { name: 'Gas', emoji: '⛽', need: true, kind: 'gas' },
+  { name: 'Shopping', emoji: '🛍️', need: false, kind: null },
+  { name: 'Fun', emoji: '🎉', need: false, kind: null },
 ];
 
 export function createInitialState(today: Date, newId: () => string = makeId): BudgetState {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     month: monthKey(today),
     items: [],
     savingsGoal: 0,
@@ -143,7 +143,14 @@ export function undoLastSpend(state: BudgetState): BudgetState {
 // ---------- Jars ----------
 
 export function addJar(state: BudgetState, name: string, emoji: string, newId: () => string = makeId): BudgetState {
-  const jar: Jar = { id: newId(), name: cleanName(name) || 'New jar', emoji: emoji || '💖', planned: 0, spent: 0, need: false, removed: false };
+  const cleaned = cleanName(name) || 'New jar';
+  const kind = guessJarKind(cleaned);
+  // Only one food jar and one gas jar get the smart suggestion.
+  const taken = kind !== null && state.jars.some((j) => j.kind === kind && !j.removed);
+  const jar: Jar = {
+    id: newId(), name: cleaned, emoji: emoji || '💖', planned: 0, spent: 0,
+    need: kind !== null, kind: taken ? null : kind, removed: false,
+  };
   return { ...state, jars: [...state.jars, jar] };
 }
 

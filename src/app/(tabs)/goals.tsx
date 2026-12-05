@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { Alert, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { summarize } from '../budget/budget';
-import { shortDay } from '../budget/dates';
+import { summarize } from '../../budget/budget';
+import { shortDay } from '../../budget/dates';
 import {
   addGoal,
   addToGoal,
@@ -16,13 +16,13 @@ import {
   removeGoal,
   takeFromGoal,
   whatIf,
-} from '../budget/goals';
-import { formatCents, parseDollars } from '../budget/money';
-import type { Goal } from '../budget/types';
-import { GoalChart } from '../components/GoalChart';
-import { Bar, Button, Card, Field, MoneyField, T } from '../components/ui';
-import { useBudget } from '../state/BudgetProvider';
-import { useColors } from '../theme';
+} from '../../budget/goals';
+import { formatCents, parseDollars } from '../../budget/money';
+import type { Goal } from '../../budget/types';
+import { GoalChart } from '../../components/GoalChart';
+import { Bar, Button, Card, Field, MoneyField, T } from '../../components/ui';
+import { useBudget } from '../../state/BudgetProvider';
+import { useColors } from '../../theme';
 
 const GOAL_EMOJIS = ['🚗', '✈️', '🎤', '🌸', '👟', '💻', '🎁', '🎯'];
 
@@ -223,19 +223,22 @@ function NewGoal() {
   const [emoji, setEmoji] = useState('🎯');
   const [cost, setCost] = useState('');
   const [monthly, setMonthly] = useState('');
+  const [already, setAlready] = useState('');
   const target = parseDollars(cost);
+  const alreadySaved = already.trim() === '' ? 0 : parseDollars(already);
   const perMonth = monthly.trim() === '' ? 0 : parseDollars(monthly);
-  const valid = name.trim() !== '' && target !== null && target > 0 && perMonth !== null;
+  const valid = name.trim() !== '' && target !== null && target > 0 && perMonth !== null && alreadySaved !== null;
 
   if (!open) return <Button label="+ New goal" kind="solid" onPress={() => setOpen(true)} />;
 
   const create = () => {
     if (!valid) return;
-    update((st) => addGoal(st, { name, emoji, target, monthly: perMonth }, new Date()));
+    update((st) => addGoal(st, { name, emoji, target, monthly: perMonth, alreadySaved }, new Date()));
     setOpen(false);
     setName('');
     setCost('');
     setMonthly('');
+    setAlready('');
     setEmoji('🎯');
     Keyboard.dismiss();
   };
@@ -248,6 +251,10 @@ function NewGoal() {
       <View style={styles.row}>
         <T style={styles.grow}>Cost</T>
         <Field value={cost} onChangeText={setCost} placeholder="$0" keyboardType="decimal-pad" style={styles.money} accessibilityLabel="Goal cost" />
+      </View>
+      <View style={styles.row}>
+        <T style={styles.grow}>Already saved (optional)</T>
+        <Field value={already} onChangeText={setAlready} placeholder="$0" keyboardType="decimal-pad" style={styles.money} accessibilityLabel="Already saved" />
       </View>
       <View style={styles.row}>
         <T style={styles.grow}>Each month (optional)</T>

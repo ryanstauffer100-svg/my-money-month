@@ -52,11 +52,12 @@ describe('suggested amounts', () => {
     expect(ok(start(100099, 0)).savingsTarget).toBe(10009); // 10% of $1,000.99 = $100.099 -> $100.09
   });
 
-  it('with no history, says so and suggests only savings (no made-up jar amounts)', () => {
+  it('with no history: savings plus food and gas starting guesses, nothing for other jars', () => {
     const r = ok(start());
     expect(r.hasHistory).toBe(false);
-    expect(r.jars).toEqual([]);
     expect(r.savings).toBe(8000);
+    // $800 after bills − $80 savings = $720: food 25% = $180, gas 10% = $72
+    expect(r.jars.map((j) => [j.jarId, j.amount, j.basis])).toEqual([['id1', 18000, 'guess'], ['id2', 7200, 'guess']]);
   });
 
   it('uses the average of the last 3 recorded months', () => {
@@ -68,7 +69,8 @@ describe('suggested amounts', () => {
     ]);
     const r = ok(s);
     expect(r.jars.map((j) => j.wanted)).toEqual([25000, 5000, 4000, 5000]); // Fun: 15001/3 = 5000.33 -> 5000
-    expect(r.jars.every((j) => j.basis === 'history' && j.monthsUsed === 3)).toBe(true);
+    expect(r.jars.map((j) => j.basis)).toEqual(['smart', 'smart', 'history', 'history']); // food & gas use their own rules
+    expect(r.jars.every((j) => j.monthsUsed === 3)).toBe(true);
     // Needs 300 + savings 80 + wants 90 = 470 of 800: nothing trimmed.
     expect(amounts(s)).toEqual([25000, 5000, 4000, 5000]);
     expect(r.wantsTrimmed).toBe(false);
@@ -115,13 +117,15 @@ describe('suggested amounts', () => {
     expect(total + r.free).toBe(r.afterBills);
   });
 
-  it('warns when needs alone cost more than you have', () => {
-    const s = withHistory(start(), [[60000, 30000, 5000, 5000]]); // needs $900 > $800
+  it('warns when needs alone cost more than you have (even after lowering food and gas)', () => {
+    // Shopping is marked a need and averages $900: more than the $800 after bills by itself.
+    let s = withHistory(start(), [[20000, 5000, 90000, 5000]]);
+    s = setJarNeed(s, 'id3', true);
     const r = ok(s);
     expect(r.status).toBe('needs-too-big');
+    expect(amounts(s)).toEqual([0, 0, 90000, 0]); // food and gas lowered to $0 and needs still don't fit
     expect(r.shortBy).toBe(10000);
     expect(r.savings).toBe(0);
-    expect(amounts(s)).toEqual([60000, 30000, 0, 0]);
   });
 
   it('lets you choose which jars are needs', () => {
@@ -133,7 +137,7 @@ describe('suggested amounts', () => {
   it('keeps your own amount, untrimmed, for a jar with no history yet', () => {
     // Wants are short of money, but the new Gym jar keeps its $30 and the others are trimmed.
     let s = withHistory(start(), [[40000, 10000, 24000, 20000]]);
-    s = { ...s, jars: [...s.jars, { id: 'new', name: 'Gym', emoji: '🏋️', planned: 3000, spent: 0, need: false, removed: false }] };
+    s = { ...s, jars: [...s.jars, { id: 'new', name: 'Gym', emoji: '🏋️', planned: 3000, spent: 0, need: false, kind: null, removed: false }] };
     const r = ok(s);
     expect(r.jars[4]).toMatchObject({ basis: 'yours', wanted: 3000, amount: 3000, monthsUsed: 0 });
     expect(amounts(s)).toEqual([40000, 10000, 10363, 8636, 3000]); // $190 shared by $440 of wants
@@ -142,7 +146,7 @@ describe('suggested amounts', () => {
 
   it('gives the same suggestion after you use it (no feedback loop)', () => {
     let s = withHistory(start(), [[40000, 10000, 24000, 20000]]);
-    s = { ...s, jars: [...s.jars, { id: 'new', name: 'Gym', emoji: '🏋️', planned: 3000, spent: 0, need: false, removed: false }] };
+    s = { ...s, jars: [...s.jars, { id: 'new', name: 'Gym', emoji: '🏋️', planned: 3000, spent: 0, need: false, kind: null, removed: false }] };
     const once = applySuggestion(s, suggestAmounts(s));
     const twice = applySuggestion(once, suggestAmounts(once));
     expect(suggestAmounts(once)).toEqual(suggestAmounts(s));
@@ -159,11 +163,11 @@ describe('Use these amounts', () => {
     expect(summarize(applied, new Date()).jarsTooBig).toBe(false);
   });
 
-  it('with no history, only sets the savings goal', () => {
+  it('with no history, sets savings and the food and gas guesses only', () => {
     const s = start();
     const applied = applySuggestion(s, suggestAmounts(s));
     expect(applied.savingsGoal).toBe(8000);
-    expect(applied.jars).toEqual(s.jars);
+    expect(applied.jars.map((j) => j.planned)).toEqual([18000, 7200, 0, 0]);
   });
 
   it('does nothing without income', () => {

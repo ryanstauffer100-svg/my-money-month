@@ -21,6 +21,8 @@ export interface Jar {
   spent: Cents;
   /** A need (rent, groceries, gas) is protected first when money is short; a want is trimmed first. */
   need: boolean;
+  /** 'food' or 'gas' get the smart suggestion on the jar. Stays when the jar is renamed. */
+  kind: JarKind | null;
   /**
    * The user removed this jar, but money was already spent from it this month.
    * It stays hidden in the data so that spending still counts until the month ends.
@@ -77,18 +79,22 @@ export interface Goal {
   target: Cents;
   /** Optional: how much you plan to add each month (0 = not set). */
   monthly: Cents;
+  /** Money already saved before the goal was made in the app (doesn't count as this month's saving). */
+  startingSaved: Cents;
   /** Every add / take out, oldest first. The saved amount and graph come from this. */
   moves: GoalMove[];
-  /** The day it was created, so the graph starts at $0 there. */
+  /** The day it was created, so the graph starts there (at startingSaved). */
   createdDay: string;
 }
 
 export type SavingsPercent = 5 | 10 | 20;
 
+export type JarKind = 'food' | 'gas';
+
 /** Everything the app saves on the phone. */
 export interface BudgetState {
   /** Bumped when the saved format changes, so old data can be upgraded (see storage.ts). */
-  schemaVersion: 2;
+  schemaVersion: 3;
   /** The month the spending numbers belong to. */
   month: MonthKey;
   items: MoneyItem[];

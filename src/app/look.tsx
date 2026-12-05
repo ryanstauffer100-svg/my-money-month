@@ -1,10 +1,11 @@
 // LOOK: choose a color theme and light/dark mode. Changes show right away.
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useContext } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Card, T } from '../components/ui';
+import { Button, Card, T } from '../components/ui';
 import { ModeSetting, radius, TAP_HEIGHT, THEME_IDS, ThemeContext, THEMES, useTheme } from '../theme';
 
 const MODES: { id: ModeSetting; label: string }[] = [
@@ -21,6 +22,9 @@ export default function Look() {
 
   return (
     <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top + 12 }]}>
+      <View style={styles.top}>
+        <Button label="← Back" kind="plain" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      </View>
       <T bold size={28} tone="accent" style={styles.title}>🎨 My look</T>
 
       <Card>
@@ -88,6 +92,7 @@ export default function Look() {
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 40, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' },
   title: { textAlign: 'center' },
+  top: { flexDirection: 'row' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   swatch: {
     flexGrow: 1,

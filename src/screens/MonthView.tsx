@@ -1,9 +1,7 @@
-// HOME: the big "left to spend" number, then each jar with a Spent button.
+// THIS MONTH (Budget tab): the big "left to spend" number, then each jar with a Spent button.
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { jarProgress, spend, summarize, undoLastSpend, visibleJars } from '../budget/budget';
 import { monthName } from '../budget/dates';
@@ -12,15 +10,14 @@ import type { Jar } from '../budget/types';
 import { Bar, Button, Card, Field, T } from '../components/ui';
 import { useBudget } from '../state/BudgetProvider';
 
-export default function Home() {
+export function MonthView({ openPlan }: { openPlan: () => void }) {
   const { state, update, today } = useBudget();
-  const insets = useSafeAreaInsets();
   const s = summarize(state, today);
   const lastJar = state.lastSpend && state.jars.find((j) => j.id === state.lastSpend!.jarId);
 
   return (
     <ScrollView
-      contentContainerStyle={[styles.page, { paddingTop: insets.top + 12 }]}
+      contentContainerStyle={styles.page}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
@@ -37,7 +34,7 @@ export default function Home() {
           {s.started ? formatCents(s.leftToSpend) : '$–'}
         </T>
         {!s.started ? (
-          <Button label="💌 Add money in" kind="solid" onPress={() => router.navigate('/plan')} />
+          <Button label="💌 Add money in" kind="solid" onPress={openPlan} />
         ) : s.leftToSpend < 0 ? (
           <T tone="bad" bold>Over for this month 😬</T>
         ) : (
@@ -52,7 +49,7 @@ export default function Home() {
           <T tone="bad" bold style={styles.centerText}>
             ⚠️ Jars are {formatCents(-s.unplanned)} more than you have
           </T>
-          <Button label="Fix in Plan" kind="plain" onPress={() => router.navigate('/plan')} />
+          <Button label="Fix in Plan" kind="plain" onPress={openPlan} />
         </Card>
       )}
 
@@ -116,7 +113,7 @@ function JarCard({ jar, onSpend }: { jar: Jar; onSpend: (amount: number) => void
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 40, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  page: { padding: 16, paddingTop: 4, paddingBottom: 40, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' },
   hero: { alignItems: 'center', gap: 4, paddingVertical: 22 },
   center: { alignItems: 'center' },
   centerText: { textAlign: 'center' },

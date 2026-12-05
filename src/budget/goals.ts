@@ -15,9 +15,9 @@ import type { BudgetState, Goal } from './types';
 
 // ---------- numbers ----------
 
-/** Total saved in a goal: all money added minus all money taken out. */
+/** Total saved in a goal: what was already saved, plus money added, minus money taken out. */
 export function goalSaved(goal: Goal): Cents {
-  return sumCents(goal.moves.map((m) => m.amount));
+  return goal.startingSaved + sumCents(goal.moves.map((m) => m.amount));
 }
 
 export interface GoalProgress {
@@ -74,11 +74,11 @@ export function goalsAddedIn(goals: Goal[], month: MonthKey): Cents {
 
 /**
  * Points for the line graph: the saved amount at the end of each day something changed,
- * starting at $0 on the day the goal was made and ending today.
+ * starting with what was already saved on the day the goal was made, and ending today.
  */
 export function goalSeries(goal: Goal, today: Date): { day: string; saved: Cents }[] {
-  const points: { day: string; saved: Cents }[] = [{ day: goal.createdDay, saved: 0 }];
-  let total = 0;
+  const points: { day: string; saved: Cents }[] = [{ day: goal.createdDay, saved: goal.startingSaved }];
+  let total = goal.startingSaved;
   for (const move of goal.moves) {
     total += move.amount;
     const last = points[points.length - 1];
@@ -94,18 +94,20 @@ export function goalSeries(goal: Goal, today: Date): { day: string; saved: Cents
 
 export function addGoal(
   state: BudgetState,
-  goal: { name: string; emoji: string; target: Cents; monthly: Cents },
+  goal: { name: string; emoji: string; target: Cents; monthly: Cents; alreadySaved?: Cents },
   today: Date,
   newId: () => string = makeId,
 ): BudgetState {
   const name = cleanName(goal.name);
-  if (!name || !isCents(goal.target) || goal.target === 0 || !isCents(goal.monthly)) return state;
+  const startingSaved = goal.alreadySaved ?? 0;
+  if (!name || !isCents(goal.target) || goal.target === 0 || !isCents(goal.monthly) || !isCents(startingSaved)) return state;
   const created: Goal = {
     id: newId(),
     name,
     emoji: goal.emoji || '🎯',
     target: goal.target,
     monthly: goal.monthly,
+    startingSaved,
     moves: [],
     createdDay: dayKey(today),
   };
