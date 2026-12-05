@@ -155,6 +155,14 @@ describe('managing jars', () => {
     expect(s.jars).toHaveLength(4);
   });
 
+  it('keeps the starter jars when you add your own, with an amount', () => {
+    const newId = ids();
+    let s = addJar(createInitialState(DEC_4, newId), 'Coffee', '☕', () => 'mine');
+    s = setJarPlan(s, 'mine', 2500);
+    expect(visibleJars(s).map((j) => j.name)).toEqual(['Groceries', 'Gas', 'Shopping', 'Fun', 'Coffee']);
+    expect(s.jars[4]).toMatchObject({ planned: 2500, need: false, kind: null });
+  });
+
   it('gives an unnamed new jar a default name and emoji', () => {
     const s = addJar(createInitialState(DEC_4, ids()), '', '');
     expect(s.jars[4]).toMatchObject({ name: 'New jar', emoji: '💖' });

@@ -7,6 +7,7 @@ import { addItem, removeItem, setJarNeed, setJarPlan, setSavingsGoal, summarize,
 import { formatCents, parseDollars } from '../budget/money';
 import type { MoneyItem } from '../budget/types';
 import { EssentialHint } from '../components/EssentialHint';
+import { EditJar, NewJar } from '../components/JarEditor';
 import { Suggestions } from '../components/Suggestions';
 import { suggestEssentials } from '../budget/suggest';
 import { Button, Card, Field, MoneyField, T, Toggle } from '../components/ui';
@@ -16,6 +17,7 @@ export function PlanView() {
   const { state, update, today } = useBudget();
   const essentials = new Map(suggestEssentials(state).map((e) => [e.jarId, e]));
   const s = summarize(state, today);
+  const [editing, setEditing] = useState<string | null>(null);
 
   return (
     <ScrollView
@@ -57,13 +59,22 @@ export function PlanView() {
             <T size={26} accessible={false}>{jar.emoji}</T>
             <View style={[styles.grow, styles.jarName]}>
               <T size={19} numberOfLines={1}>{jar.name}</T>
-              <Toggle
-                on={jar.need}
-                onLabel="🏠 Need"
-                offLabel="🎈 Want"
-                onPress={() => update((st) => setJarNeed(st, jar.id, !jar.need))}
-                accessibilityLabel={`${jar.name} is a need`}
-              />
+              <View style={styles.rowTight}>
+                <Toggle
+                  on={jar.need}
+                  onLabel="🏠 Need"
+                  offLabel="🎈 Want"
+                  onPress={() => update((st) => setJarNeed(st, jar.id, !jar.need))}
+                  accessibilityLabel={`${jar.name} is a need`}
+                />
+                <Button
+                  label="✏️"
+                  kind="plain"
+                  onPress={() => setEditing(editing === jar.id ? null : jar.id)}
+                  accessibilityLabel={`Rename or remove ${jar.name}`}
+                  style={styles.pencil}
+                />
+              </View>
             </View>
             <MoneyField
               value={jar.planned}
@@ -71,9 +82,11 @@ export function PlanView() {
               accessibilityLabel={`Amount in ${jar.name} jar`}
             />
           </View>
+          {editing === jar.id && <EditJar jar={jar} onDone={() => setEditing(null)} />}
           {essentials.has(jar.id) && <EssentialHint suggestion={essentials.get(jar.id)!} planned={jar.planned} />}
           </View>
         ))}
+        <NewJar />
       </Card>
     </ScrollView>
   );
@@ -144,4 +157,6 @@ const styles = StyleSheet.create({
   amount: { width: 120, textAlign: 'right' },
   jarName: { gap: 4 },
   jarBlock: { gap: 8 },
+  rowTight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  pencil: { paddingHorizontal: 8 },
 });
