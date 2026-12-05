@@ -69,8 +69,9 @@ pocket). Goal met = saved ≥ savings goal. Extra saved = saved − goal (never 
      so the total can never go over. The cents lost to rounding show as "left over".
    - Savings is cut only once wants reach $0.
    - If needs alone cost more than money after bills, the app warns by how much.
-4. **No history:** the app says so and suggests only the savings amount. It never
-   makes up jar amounts. A new jar with no history keeps exactly what you typed.
+4. **No history:** the app says so. Food and gas get a labeled *starting guess*
+   (see section 6b); every other jar keeps exactly what you typed. The app never
+   makes up amounts for other jars.
 5. **"Use these amounts"** copies the suggestion into the savings goal and jars.
    Using it twice gives the same result. A test checks this, because an early
    version had a feedback loop where using the suggestion changed the suggestion.
@@ -79,6 +80,33 @@ pocket). Goal met = saved ≥ savings goal. Extra saved = saved − goal (never 
 $220 for wants, minus $30 you typed for a new Gym jar = $190 for Shopping and Fun,
 which want $440. Each gets 190/440 of its average: Shopping $240 → $103.63,
 Fun $200 → $86.36, and $0.01 is left over from rounding down.
+
+## 6a. Saving up for goals (`src/budget/goals.ts`)
+- **Saved** = amount already saved when the goal was made + every add − every take-out.
+  The progress bar, months left and line graph all come from this one list, so they
+  always agree.
+- **Months left** = money still needed ÷ monthly amount, rounded **up** (a part-month
+  still counts). Example: $2,000 left at $300/month = 6.67 → 7 months.
+- **What-if slider** = the same formula with the extra amount added to the monthly.
+- **Goals and "left to spend":** money added to goals this month first fills your
+  monthly savings goal (already set aside). Only the part **above** it lowers left to
+  spend. Example: $80 savings goal, $100 added to goals → $20 comes off left to spend.
+- Taking money out never adds spending money back, and "already saved" doesn't count
+  as this month's saving (you saved it before you used the app).
+
+## 6b. Food and gas suggestions (`suggestEssentials` in `src/budget/suggest.ts`)
+1. **Start:** average spending in the jar over up to 3 recorded months.
+2. **Adjust for income:** compare money after bills now with the average of those
+   same months. Move the suggestion by **half** that % change, capped at **±25%**.
+   Half, because spending usually doesn't rise as fast as income.
+   *Example:* average $400, money after bills up 10% → +5% → **$420**.
+3. **Fit:** if all needs together cost more than money after bills, food and gas are
+   lowered by the same proportion (rounded down) so needs fit.
+4. **No history:** starting guess = 25% (food) or 10% (gas) of
+   (money after bills − savings), rounded down, labeled "starting guess".
+   *Example:* $880 after bills, 10% savings → $792 → food **$198**, gas **$79.20**.
+5. Jars remember they are "food" or "gas" with a hidden tag, so renaming
+   "Groceries" to "Food 🍕" keeps the suggestion. Only one food and one gas jar get one.
 
 ## 7. Upgrading saved data
 Saved data has a version number. When the format changed (version 1 → 2), the app
