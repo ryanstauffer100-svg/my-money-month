@@ -41,6 +41,12 @@
       ],
       "expo-router"
     ],
-    "scheme": "mymoneymonth"
+    "scheme": "mymoneymonth",
+    "owner": "rstauffer",
+    "extra": {
+      "eas": {
+        "projectId": "046ab8f0-0f2e-4ec3-95c6-fdf4afa9d301"
+      }
+    }
   }
 }
