@@ -1,8 +1,9 @@
-// LOOK: choose a color theme and light/dark mode. Changes show right away.
+// LOOK: choose a color theme and light/dark mode (changes show right away),
+// plus a short note on privacy.
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useContext } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, T } from '../components/ui';
@@ -25,7 +26,7 @@ export default function Look() {
       <View style={styles.top}>
         <Button label="← Back" kind="plain" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>
-      <T bold size={28} tone="accent" style={styles.title}>🎨 My look</T>
+      <T bold size={28} tone="accent" style={styles.title}>{'🎨 Look & privacy'}</T>
 
       <Card>
         <T bold size={21}>Color</T>
@@ -84,6 +85,16 @@ export default function Look() {
           })}
         </View>
         <T tone="mute" size={15}>Auto follows your phone's setting.</T>
+      </Card>
+
+      <Card>
+        <T bold size={21}>🔒 Your privacy</T>
+        <T size={16}>• No account, no sign-in, no ads, no tracking.</T>
+        <T size={16}>• Your budget is saved only on this phone. Nothing is sent anywhere.</T>
+        <T size={16}>• The app never asks for your name, email, age or bank.</T>
+        <T tone="mute" size={15}>
+          Because it's only on this phone, deleting the app{Platform.OS === 'web' ? ' (or clearing Safari data)' : ''} deletes your budget too.
+        </T>
       </Card>
     </ScrollView>
   );

@@ -7,6 +7,7 @@ import { jarProgress, spend, summarize, undoLastSpend, visibleJars } from '../bu
 import { monthName } from '../budget/dates';
 import { formatCents, parseDollars } from '../budget/money';
 import type { Jar } from '../budget/types';
+import { HomeScreenTip } from '../components/HomeScreenTip';
 import { Bar, Button, Card, Field, T } from '../components/ui';
 import { useBudget } from '../state/BudgetProvider';
 
@@ -21,6 +22,7 @@ export function MonthView({ openPlan }: { openPlan: () => void }) {
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
+      <HomeScreenTip />
       <Card soft style={styles.hero}>
         <T size={56} accessible={false}>🐷</T>
         <T tone="mute">{monthName(state.month)}</T>

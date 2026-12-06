@@ -28,7 +28,7 @@ export default function Budget() {
             ]}
           />
         </View>
-        <Button label="🎨" kind="plain" onPress={() => router.push('/look')} accessibilityLabel="Colors and dark mode" />
+        <Button label="🎨" kind="plain" onPress={() => router.push('/look')} accessibilityLabel="Colors, dark mode and privacy" />
       </View>
       {view === 'month' ? <MonthView openPlan={() => setView('plan')} /> : <PlanView />}
     </View>
